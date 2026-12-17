@@ -78,7 +78,7 @@
     gap: 16px;
   }
 
-  /* PC（画面幅900px以上）は左が過去記録、右が入力画面で独立スクロール */
+  /* PC（画面幅900px以上）は左が過去記録、右が入力画面で50:50・独立スクロール */
   @media (min-width: 900px) {
     body { padding: 16px 20px; height: 100vh; overflow: hidden; }
     .container { display: flex; flex-direction: column; height: 100%; }
@@ -104,7 +104,6 @@
       padding-right: 8px;
       height: 100%;
     }
-    /* スクロールバーの見た目を整える */
     .left-pane::-webkit-scrollbar, .right-pane::-webkit-scrollbar { width: 6px; }
     .left-pane::-webkit-scrollbar-thumb, .right-pane::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     .left-pane::-webkit-scrollbar-track, .right-pane::-webkit-scrollbar-track { background: transparent; }
@@ -120,7 +119,6 @@
     overflow: hidden;
   }
 
-  /* 入力カード上部のヘッダー（「話した人」の右上ボタン用） */
   .input-card-header {
     display: flex;
     justify-content: space-between;
@@ -442,6 +440,9 @@
       <div class="filter-section">
         <div class="filter-bar">
           <input type="text" id="search-query" name="search_logs_query_unique" placeholder="🔍 キーワード検索" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" oninput="renderLogs()">
+          <select id="filter-tag-select" onchange="renderLogs()">
+            <option value="all">🏷️ タグ: 全て</option>
+          </select>
           <select id="filter-period-select" onchange="onPeriodFilterChanged()">
             <option value="all">📅 期間: 全て</option>
             <option value="this-month">📅 今月</option>
@@ -480,7 +481,6 @@
     <!-- 右側：入力画面（独立スクロール） -->
     <div class="right-pane">
       <div class="card">
-        <!-- 「話した人」の右上に記録を追加ボタンを配置 -->
         <div class="input-card-header">
           <span class="input-card-title">✏️ 新規記録の入力</span>
           <button type="button" class="btn-submit-top" onclick="saveNewLog()">＋ 記録を追加</button>
@@ -518,6 +518,7 @@
           <div class="field-wrap">
             <select id="input-tag-select" onchange="toggleOtherInput('input-tag-select', 'input-tag-other')">
               <option value="計画業務">タグ: 計画業務</option>
+              <option value="見積">タグ: 見積</option>
               <option value="書類作成">タグ: 書類作成</option>
               <option value="立合い（組立）">タグ: 立合い（組立）</option>
               <option value="立会い（解体）">タグ: 立会い（解体）</option>
@@ -645,7 +646,7 @@
     </div>
     <p style="font-size: 13px; color: var(--text-sub); line-height: 1.5; margin: 0 0 8px 0;">
       Google Apps Scriptで発行した「ウェブアプリのURL」を貼り付けると、PCとスマホでテキストデータを同期できます。<br>
-      <span style="color:#38bdf8; font-size:11px;">※添付ファイル本体は端末内（IndexedDB）に完全保存されます。</span>
+      <span style="color:#38bdf8; font-size:11px;">※添付ファイル本体は端末内（IndexedDB）に保存されます。</span>
     </p>
     <input type="text" id="gas-url-input" class="modal-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
     <div class="modal-actions">
@@ -708,7 +709,7 @@ const STORE_NAME = "logs_store";
 const SECRET_PASSWORD = "zzykiSAida0@";
 
 const PLACE_OPTIONS = ["社内", "現場"];
-const TAG_OPTIONS = ["計画業務", "書類作成", "立合い（組立）", "立会い（解体）", "打合せ", "下見", "電話対応", "問い合わせ"];
+const TAG_OPTIONS = ["計画業務", "見積", "書類作成", "立合い（組立）", "立会い（解体）", "打合せ", "下見", "電話対応", "問い合わせ"];
 
 let logs = [];
 let editingInlineLogId = null;
@@ -1233,6 +1234,7 @@ window.onload = async function() {
 
   await loadLogs();
   updateMonthFilterOptions();
+  updateTagFilterOptions();
   onDateChanged(false);
   if (localStorage.getItem(GAS_URL_KEY)) syncWithCloud(true);
 };
@@ -1253,6 +1255,29 @@ function updateMonthFilterOptions() {
     opt.innerText = `📆 ${y}年${parseInt(m, 10)}月`;
     optgroup.appendChild(opt);
   });
+}
+
+function updateTagFilterOptions() {
+  const select = document.getElementById('filter-tag-select');
+  if (!select) return;
+  const currentVal = select.value;
+  select.innerHTML = '<option value="all">🏷️ タグ: 全て</option>';
+
+  const tagsSet = new Set(TAG_OPTIONS);
+  logs.forEach(item => {
+    if (item.tag && item.tag.trim() !== '') tagsSet.add(item.tag.trim());
+  });
+
+  tagsSet.forEach(tag => {
+    const opt = document.createElement('option');
+    opt.value = tag;
+    opt.innerText = `🏷️ ${tag}`;
+    select.appendChild(opt);
+  });
+
+  if (Array.from(select.options).some(o => o.value === currentVal)) {
+    select.value = currentVal;
+  }
 }
 
 function onPeriodFilterChanged() {
@@ -1335,6 +1360,7 @@ async function loadLogs() {
     if (logs.length > 0) await idbSaveLogs(logs);
   }
   updateMonthFilterOptions();
+  updateTagFilterOptions();
   renderLogs();
 }
 
@@ -1344,6 +1370,7 @@ async function saveLogs(triggerCloud = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
   } catch (e) {}
   updateMonthFilterOptions();
+  updateTagFilterOptions();
   renderLogs();
   if (triggerCloud && localStorage.getItem(GAS_URL_KEY)) pushToCloud();
 }
@@ -1450,6 +1477,7 @@ async function saveNewLog() {
   logs.unshift(newLog);
 
   document.getElementById('filter-period-select').value = 'all';
+  document.getElementById('filter-tag-select').value = 'all';
   const pastToggle = document.getElementById('filter-past-only-toggle');
   if (pastToggle) {
     pastToggle.checked = false;
@@ -1630,6 +1658,7 @@ function renderLogs() {
 
   const selectedDate = document.getElementById('input-date').value;
   const period = document.getElementById('filter-period-select').value;
+  const selectedTag = document.getElementById('filter-tag-select')?.value || 'all';
   const isPastFilterOn = document.getElementById('filter-past-only-toggle').checked;
   const query = (document.getElementById('search-query').value || '').trim().toLowerCase();
   const container = document.getElementById('logs-container');
@@ -1641,16 +1670,21 @@ function renderLogs() {
   const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const lastMonthYM = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`;
 
-  if (period === 'this-month') statusText.innerHTML = `📆 <b>今月 (${currentYM.replace('-', '年')}月)</b>`;
-  else if (period === 'last-month') statusText.innerHTML = `📆 <b>先月 (${lastMonthYM.replace('-', '年')}月)</b>`;
-  else if (period === 'selected-date') statusText.innerHTML = `📅 <b>${formatDisplayDate(selectedDate)} (当日のみ)</b>`;
+  let statusParts = [];
+  if (period === 'this-month') statusParts.push(`📆 <b>今月 (${currentYM.replace('-', '年')}月)</b>`);
+  else if (period === 'last-month') statusParts.push(`📆 <b>先月 (${lastMonthYM.replace('-', '年')}月)</b>`);
+  else if (period === 'selected-date') statusParts.push(`📅 <b>${formatDisplayDate(selectedDate)} (当日のみ)</b>`);
   else if (period.startsWith('month:')) {
     const ym = period.replace('month:', '');
     const [y, m] = ym.split('-');
-    statusText.innerHTML = `📆 <b>${y}年${parseInt(m, 10)}月</b>`;
+    statusParts.push(`📆 <b>${y}年${parseInt(m, 10)}月</b>`);
   } else {
-    statusText.innerHTML = (isPastFilterOn && selectedDate) ? `📅 <b>${formatDisplayDate(selectedDate)}</b> 以前` : `🌐 <b>全期間</b>`;
+    statusParts.push((isPastFilterOn && selectedDate) ? `📅 <b>${formatDisplayDate(selectedDate)}</b> 以前` : `🌐 <b>全期間</b>`);
   }
+  if (selectedTag !== 'all') {
+    statusParts.push(`🏷️ <b>${escapeHtml(selectedTag)}</b>`);
+  }
+  statusText.innerHTML = statusParts.join(' / ');
 
   const filtered = logs.filter(item => {
     let periodMatch = true;
@@ -1660,7 +1694,8 @@ function renderLogs() {
     else if (period.startsWith('month:')) periodMatch = item.date.startsWith(period.replace('month:', ''));
     else periodMatch = isPastFilterOn ? (selectedDate ? item.date <= selectedDate : true) : true;
     
-    if (!query) return periodMatch;
+    const tagMatch = (selectedTag === 'all') || (item.tag === selectedTag);
+    if (!query) return periodMatch && tagMatch;
 
     const isUnlocked = !item.isLocked || unlockedLogIds.has(item.id);
     const qaMatch = isUnlocked && (item.qaList && item.qaList.some(qa => (qa.q && qa.q.toLowerCase().includes(query)) || (qa.a && qa.a.toLowerCase().includes(query))));
@@ -1671,7 +1706,7 @@ function renderLogs() {
                          (isUnlocked && item.detail && item.detail.toLowerCase().includes(query)) ||
                          qaMatch ||
                          (isUnlocked && item.memo && item.memo.toLowerCase().includes(query));
-    return periodMatch && matchesQuery;
+    return periodMatch && tagMatch && matchesQuery;
   });
 
   if (filtered.length === 0) {
