@@ -37,13 +37,13 @@
     -webkit-text-size-adjust: 100%;
     overflow-x: hidden;
   }
-  .container { width: 100%; max-width: 680px; }
+  .container { width: 100%; max-width: 1320px; }
   
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     border-bottom: 1px solid var(--card-border);
     padding-bottom: 10px;
     gap: 8px;
@@ -71,6 +71,45 @@
   .btn-sync { background: var(--accent); }
   .btn-settings { background: #475569; }
 
+  /* スマホは縦1列（上が入力、下が過去記録） */
+  .main-layout {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 16px;
+  }
+
+  /* PC（画面幅900px以上）は左が過去記録、右が入力画面で独立スクロール */
+  @media (min-width: 900px) {
+    body { padding: 16px 20px; height: 100vh; overflow: hidden; }
+    .container { display: flex; flex-direction: column; height: 100%; }
+    header { flex-shrink: 0; }
+    .main-layout {
+      flex-direction: row;
+      flex: 1;
+      min-height: 0;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .left-pane {
+      flex: 1.15;
+      min-width: 0;
+      overflow-y: auto;
+      padding-right: 8px;
+      height: 100%;
+    }
+    .right-pane {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding-right: 8px;
+      height: 100%;
+    }
+    /* スクロールバーの見た目を整える */
+    .left-pane::-webkit-scrollbar, .right-pane::-webkit-scrollbar { width: 6px; }
+    .left-pane::-webkit-scrollbar-thumb, .right-pane::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .left-pane::-webkit-scrollbar-track, .right-pane::-webkit-scrollbar-track { background: transparent; }
+  }
+
   .card {
     background: var(--card-bg);
     border: 1px solid var(--card-border);
@@ -80,6 +119,34 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     overflow: hidden;
   }
+
+  /* 入力カード上部のヘッダー（「話した人」の右上ボタン用） */
+  .input-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--card-border);
+    gap: 8px;
+  }
+  .input-card-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #38bdf8;
+  }
+  .btn-submit-top {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-submit-top:hover { background: var(--primary-hover); }
   
   .form-row {
     display: grid;
@@ -87,6 +154,17 @@
     gap: 8px;
     margin-bottom: 10px;
     width: 100%;
+  }
+  .field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .other-input {
+    font-size: 12px !important;
+    padding: 6px 8px !important;
+    border-color: #38bdf8 !important;
   }
 
   .lock-setting-row {
@@ -217,7 +295,7 @@
     position: relative; width: 100%; max-width: 100%; box-sizing: border-box;
     background: #0f172a; border: 1px solid var(--card-border); border-radius: 6px;
     display: flex; align-items: center; justify-content: space-between; padding: 8px 10px;
-    cursor: pointer; min-width: 0;
+    cursor: pointer; min-width: 0; height: 36px;
   }
   .date-input-wrap:focus-within { border-color: var(--primary); }
   .date-display-text { font-size: 13px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; font-family: inherit; }
@@ -335,13 +413,12 @@
   #modal-preview-pdf-canvas { display: block; margin: auto; }
   .pdf-loading-msg { position: absolute; color: #38bdf8; font-size: 13px; font-weight: bold; }
 
-  .footer-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 24px; padding-top: 15px; border-top: 1px solid var(--card-border); font-size: 12px; color: var(--text-sub); }
+  .footer-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--card-border); font-size: 12px; color: var(--text-sub); }
   .footer-btn { background: none; border: none; color: var(--text-sub); cursor: pointer; text-decoration: underline; padding: 0; }
   .hidden { display: none !important; }
 
   @media (min-width: 600px) {
-    body { padding: 20px; }
-    .form-row { grid-template-columns: repeat(4, 1fr); }
+    .form-row { grid-template-columns: repeat(2, 1fr); }
     .filter-bar { flex-direction: row; }
     .footer-actions { flex-direction: row; justify-content: space-between; }
   }
@@ -359,167 +436,207 @@
     </div>
   </header>
 
-  <div class="card">
-    <div class="form-row">
-      <div class="date-input-wrap" id="date-input-wrap">
-        <span class="date-display-text" id="date-display-text">日付を選択</span>
-        <div class="date-calendar-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
+  <div class="main-layout">
+    <!-- 左側：過去の記入内容（独立スクロール） -->
+    <div class="left-pane">
+      <div class="filter-section">
+        <div class="filter-bar">
+          <input type="text" id="search-query" name="search_logs_query_unique" placeholder="🔍 キーワード検索" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" oninput="renderLogs()">
+          <select id="filter-period-select" onchange="onPeriodFilterChanged()">
+            <option value="all">📅 期間: 全て</option>
+            <option value="this-month">📅 今月</option>
+            <option value="last-month">📅 先月</option>
+            <option value="selected-date">📅 選択日のみ</option>
+            <optgroup label="月別で絞り込み" id="filter-month-optgroup"></optgroup>
+          </select>
         </div>
-        <input type="date" id="input-date" class="date-native-input" onchange="onDateChanged()">
+
+        <div class="stats-badges-bar">
+          <span class="stat-badge">📊 今月の記録: <b id="stat-count-month">0</b> 件</span>
+          <span class="stat-badge">📚 累計トータル: <b id="stat-count-total">0</b> 件</span>
+        </div>
+
+        <div class="date-cutoff-info" id="date-cutoff-info">
+          <span id="cutoff-status-text">表示対象: 全記録</span>
+          <label class="toggle-filter-label" id="toggle-filter-wrapper">
+            <input type="checkbox" id="filter-past-only-toggle" onchange="togglePastFilter()">
+            選択日以前のみ (OFF)
+          </label>
+        </div>
       </div>
 
-      <input type="text" id="input-place" placeholder="場所 (例: 社内)" autocomplete="off">
-      <input type="text" id="input-tag" placeholder="タグ (例: 見積)" autocomplete="off">
-      <input type="text" id="input-person" placeholder="🗣️ 話した人" autocomplete="off">
+      <div id="logs-container"></div>
+
+      <div class="footer-actions">
+        <span id="sync-status-indicator">ローカル保存済み</span>
+        <div>
+          <button class="footer-btn" onclick="exportJSON()">📥 バックアップ保存</button>
+          /
+          <button class="footer-btn" onclick="importJSON()">📤 復元</button>
+        </div>
+      </div>
     </div>
 
-    <label class="lock-setting-row">
-      <input type="checkbox" id="input-is-locked">
-      <span>🔒 パスワード保護を有効にする（閲覧時にパスワードが必要になります）</span>
-    </label>
-    
-    <!-- 📌 業務内容 -->
-    <span class="input-label">📌 業務内容</span>
-    <div class="rich-toolbar">
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'bold')"><b>B</b></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'italic')"><i>I</i></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'underline')"><u>U</u></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'strikeThrough')"><del>S</del></button>
-      <button type="button" class="rich-btn color-red" onmousedown="applyRichStyle(event, 'foreColor', '#ef4444')">赤</button>
-      <button type="button" class="rich-btn color-yellow" onmousedown="applyRichStyle(event, 'foreColor', '#fde047')">黄</button>
-      <button type="button" class="rich-btn color-green" onmousedown="applyRichStyle(event, 'foreColor', '#4ade80')">緑</button>
-      <button type="button" class="rich-btn color-blue" onmousedown="applyRichStyle(event, 'foreColor', '#60a5fa')">青</button>
-      <button type="button" class="rich-btn color-marker" onmousedown="applyRichStyle(event, 'hiliteColor', '#854d0e')">蛍光</button>
-      <button type="button" class="rich-btn" style="color:#94a3b8;" onmousedown="applyRichStyle(event, 'removeFormat')">解除</button>
-    </div>
-    <div id="input-tasks" class="rich-editor" contenteditable="true" placeholder="業務内容を入力..."></div>
-    <div class="attach-control-area">
-      <div class="attach-btn-row">
-        <label class="btn-attach-file">
-          📎 ファイル添付 (PDF/画像/HEIC 複数可)
-          <input type="file" accept="application/pdf,image/*,.heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="handleFilesUpload(event, 'new', 'tasks')">
+    <!-- 右側：入力画面（独立スクロール） -->
+    <div class="right-pane">
+      <div class="card">
+        <!-- 「話した人」の右上に記録を追加ボタンを配置 -->
+        <div class="input-card-header">
+          <span class="input-card-title">✏️ 新規記録の入力</span>
+          <button type="button" class="btn-submit-top" onclick="saveNewLog()">＋ 記録を追加</button>
+        </div>
+
+        <div class="form-row">
+          <div class="field-wrap">
+            <div class="date-input-wrap" id="date-input-wrap">
+              <span class="date-display-text" id="date-display-text">日付を選択</span>
+              <div class="date-calendar-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </div>
+              <input type="date" id="input-date" class="date-native-input" onchange="onDateChanged()">
+            </div>
+          </div>
+
+          <div class="field-wrap">
+            <input type="text" id="input-person" placeholder="🗣️ 話した人" autocomplete="off">
+          </div>
+
+          <div class="field-wrap">
+            <select id="input-place-select" onchange="toggleOtherInput('input-place-select', 'input-place-other')">
+              <option value="社内">場所: 社内</option>
+              <option value="現場">場所: 現場</option>
+              <option value="その他">場所: その他（自由記入）</option>
+            </select>
+            <input type="text" id="input-place-other" class="other-input hidden" placeholder="場所を自由に入力..." autocomplete="off">
+          </div>
+
+          <div class="field-wrap">
+            <select id="input-tag-select" onchange="toggleOtherInput('input-tag-select', 'input-tag-other')">
+              <option value="計画業務">タグ: 計画業務</option>
+              <option value="書類作成">タグ: 書類作成</option>
+              <option value="立合い（組立）">タグ: 立合い（組立）</option>
+              <option value="立会い（解体）">タグ: 立会い（解体）</option>
+              <option value="打合せ">タグ: 打合せ</option>
+              <option value="下見">タグ: 下見</option>
+              <option value="電話対応">タグ: 電話対応</option>
+              <option value="問い合わせ">タグ: 問い合わせ</option>
+              <option value="その他">タグ: その他（自由記入）</option>
+            </select>
+            <input type="text" id="input-tag-other" class="other-input hidden" placeholder="タグを自由に入力..." autocomplete="off">
+          </div>
+        </div>
+
+        <label class="lock-setting-row">
+          <input type="checkbox" id="input-is-locked">
+          <span>🔒 パスワード保護を有効にする</span>
         </label>
+        
+        <!-- 📌 業務内容 -->
+        <span class="input-label">📌 業務内容</span>
+        <div class="rich-toolbar">
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'bold')"><b>B</b></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'italic')"><i>I</i></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'underline')"><u>U</u></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'strikeThrough')"><del>S</del></button>
+          <button type="button" class="rich-btn color-red" onmousedown="applyRichStyle(event, 'foreColor', '#ef4444')">赤</button>
+          <button type="button" class="rich-btn color-yellow" onmousedown="applyRichStyle(event, 'foreColor', '#fde047')">黄</button>
+          <button type="button" class="rich-btn color-green" onmousedown="applyRichStyle(event, 'foreColor', '#4ade80')">緑</button>
+          <button type="button" class="rich-btn color-blue" onmousedown="applyRichStyle(event, 'foreColor', '#60a5fa')">青</button>
+          <button type="button" class="rich-btn color-marker" onmousedown="applyRichStyle(event, 'hiliteColor', '#854d0e')">蛍光</button>
+          <button type="button" class="rich-btn" style="color:#94a3b8;" onmousedown="applyRichStyle(event, 'removeFormat')">解除</button>
+        </div>
+        <div id="input-tasks" class="rich-editor" contenteditable="true" placeholder="業務内容を入力..."></div>
+        <div class="attach-control-area">
+          <div class="attach-btn-row">
+            <label class="btn-attach-file">
+              📎 ファイル添付 (PDF/画像/HEIC 複数可)
+              <input type="file" accept="application/pdf,image/*,.heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="handleFilesUpload(event, 'new', 'tasks')">
+            </label>
+          </div>
+          <div id="new-tasks-file-list" class="attach-file-list"></div>
+        </div>
+        
+        <!-- 💡 学習内容 -->
+        <span class="input-label">💡 学習内容</span>
+        <div class="rich-toolbar">
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'bold')"><b>B</b></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'italic')"><i>I</i></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'underline')"><u>U</u></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'strikeThrough')"><del>S</del></button>
+          <button type="button" class="rich-btn color-red" onmousedown="applyRichStyle(event, 'foreColor', '#ef4444')">赤</button>
+          <button type="button" class="rich-btn color-yellow" onmousedown="applyRichStyle(event, 'foreColor', '#fde047')">黄</button>
+          <button type="button" class="rich-btn color-green" onmousedown="applyRichStyle(event, 'foreColor', '#4ade80')">緑</button>
+          <button type="button" class="rich-btn color-blue" onmousedown="applyRichStyle(event, 'foreColor', '#60a5fa')">青</button>
+          <button type="button" class="rich-btn color-marker" onmousedown="applyRichStyle(event, 'hiliteColor', '#854d0e')">蛍光</button>
+          <button type="button" class="rich-btn" style="color:#94a3b8;" onmousedown="applyRichStyle(event, 'removeFormat')">解除</button>
+        </div>
+        <div id="input-detail" class="rich-editor" contenteditable="true" placeholder="学習内容を入力..."></div>
+        <div class="attach-control-area">
+          <div class="attach-btn-row">
+            <label class="btn-attach-file">
+              📎 ファイル添付 (PDF/画像/HEIC 複数可)
+              <input type="file" accept="application/pdf,image/*,.heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="handleFilesUpload(event, 'new', 'detail')">
+            </label>
+          </div>
+          <div id="new-detail-file-list" class="attach-file-list"></div>
+        </div>
+
+        <!-- ❓ 疑問点 -->
+        <div class="qa-box">
+          <div class="input-label">
+            <span>❓ 学習時の疑問点・質問</span>
+            <select id="has-question-select" class="qa-select" onchange="onQuestionSelectChanged()">
+              <option value="none">疑問なし</option>
+              <option value="exist">疑問あり</option>
+            </select>
+          </div>
+          <div class="hidden" id="qa-inputs-area">
+            <div class="qa-list-container" id="qa-list-container"></div>
+            <button type="button" class="btn-add-qa" onclick="addQaInputRow()">＋ 疑問を追加</button>
+          </div>
+        </div>
+
+        <!-- 📋 メモ・備考 -->
+        <span class="input-label">📋 メモ・備考</span>
+        <div class="rich-toolbar">
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'bold')"><b>B</b></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'italic')"><i>I</i></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'underline')"><u>U</u></button>
+          <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'strikeThrough')"><del>S</del></button>
+          <button type="button" class="rich-btn color-red" onmousedown="applyRichStyle(event, 'foreColor', '#ef4444')">赤</button>
+          <button type="button" class="rich-btn color-yellow" onmousedown="applyRichStyle(event, 'foreColor', '#fde047')">黄</button>
+          <button type="button" class="rich-btn color-green" onmousedown="applyRichStyle(event, 'foreColor', '#4ade80')">緑</button>
+          <button type="button" class="rich-btn color-blue" onmousedown="applyRichStyle(event, 'foreColor', '#60a5fa')">青</button>
+          <button type="button" class="rich-btn color-marker" onmousedown="applyRichStyle(event, 'hiliteColor', '#854d0e')">蛍光</button>
+          <button type="button" class="rich-btn" style="color:#94a3b8;" onmousedown="applyRichStyle(event, 'removeFormat')">解除</button>
+        </div>
+        <div id="input-memo" class="rich-editor" contenteditable="true" placeholder="メモ・備考を入力..."></div>
+        <div class="attach-control-area">
+          <div class="attach-btn-row">
+            <label class="btn-attach-file">
+              📎 ファイル添付 (PDF/画像/HEIC 複数可)
+              <input type="file" accept="application/pdf,image/*,.heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="handleFilesUpload(event, 'new', 'memo')">
+            </label>
+          </div>
+          <div id="new-memo-file-list" class="attach-file-list"></div>
+        </div>
+        
+        <div class="form-status" id="form-status"></div>
+        <div class="btn-group">
+          <button class="btn-submit" id="btn-submit" onclick="saveNewLog()">＋ 記録を追加</button>
+          <button class="btn-new" onclick="resetFormForNew()">クリア</button>
+        </div>
       </div>
-      <div id="new-tasks-file-list" class="attach-file-list"></div>
-    </div>
-    
-    <!-- 💡 学習内容 -->
-    <span class="input-label">💡 学習内容</span>
-    <div class="rich-toolbar">
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'bold')"><b>B</b></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'italic')"><i>I</i></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'underline')"><u>U</u></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'strikeThrough')"><del>S</del></button>
-      <button type="button" class="rich-btn color-red" onmousedown="applyRichStyle(event, 'foreColor', '#ef4444')">赤</button>
-      <button type="button" class="rich-btn color-yellow" onmousedown="applyRichStyle(event, 'foreColor', '#fde047')">黄</button>
-      <button type="button" class="rich-btn color-green" onmousedown="applyRichStyle(event, 'foreColor', '#4ade80')">緑</button>
-      <button type="button" class="rich-btn color-blue" onmousedown="applyRichStyle(event, 'foreColor', '#60a5fa')">青</button>
-      <button type="button" class="rich-btn color-marker" onmousedown="applyRichStyle(event, 'hiliteColor', '#854d0e')">蛍光</button>
-      <button type="button" class="rich-btn" style="color:#94a3b8;" onmousedown="applyRichStyle(event, 'removeFormat')">解除</button>
-    </div>
-    <div id="input-detail" class="rich-editor" contenteditable="true" placeholder="学習内容を入力..."></div>
-    <div class="attach-control-area">
-      <div class="attach-btn-row">
-        <label class="btn-attach-file">
-          📎 ファイル添付 (PDF/画像/HEIC 複数可)
-          <input type="file" accept="application/pdf,image/*,.heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="handleFilesUpload(event, 'new', 'detail')">
-        </label>
-      </div>
-      <div id="new-detail-file-list" class="attach-file-list"></div>
-    </div>
-
-    <!-- ❓ 疑問点 -->
-    <div class="qa-box">
-      <div class="input-label">
-        <span>❓ 学習時の疑問点・質問</span>
-        <select id="has-question-select" class="qa-select" onchange="onQuestionSelectChanged()">
-          <option value="none">疑問なし</option>
-          <option value="exist">疑問あり</option>
-        </select>
-      </div>
-      <div class="hidden" id="qa-inputs-area">
-        <div class="qa-list-container" id="qa-list-container"></div>
-        <button type="button" class="btn-add-qa" onclick="addQaInputRow()">＋ 疑問を追加</button>
-      </div>
-    </div>
-
-    <!-- 📋 メモ・備考 -->
-    <span class="input-label">📋 メモ・備考</span>
-    <div class="rich-toolbar">
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'bold')"><b>B</b></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'italic')"><i>I</i></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'underline')"><u>U</u></button>
-      <button type="button" class="rich-btn" onmousedown="applyRichStyle(event, 'strikeThrough')"><del>S</del></button>
-      <button type="button" class="rich-btn color-red" onmousedown="applyRichStyle(event, 'foreColor', '#ef4444')">赤</button>
-      <button type="button" class="rich-btn color-yellow" onmousedown="applyRichStyle(event, 'foreColor', '#fde047')">黄</button>
-      <button type="button" class="rich-btn color-green" onmousedown="applyRichStyle(event, 'foreColor', '#4ade80')">緑</button>
-      <button type="button" class="rich-btn color-blue" onmousedown="applyRichStyle(event, 'foreColor', '#60a5fa')">青</button>
-      <button type="button" class="rich-btn color-marker" onmousedown="applyRichStyle(event, 'hiliteColor', '#854d0e')">蛍光</button>
-      <button type="button" class="rich-btn" style="color:#94a3b8;" onmousedown="applyRichStyle(event, 'removeFormat')">解除</button>
-    </div>
-    <div id="input-memo" class="rich-editor" contenteditable="true" placeholder="メモ・備考を入力..."></div>
-    <div class="attach-control-area">
-      <div class="attach-btn-row">
-        <label class="btn-attach-file">
-          📎 ファイル添付 (PDF/画像/HEIC 複数可)
-          <input type="file" accept="application/pdf,image/*,.heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="handleFilesUpload(event, 'new', 'memo')">
-        </label>
-      </div>
-      <div id="new-memo-file-list" class="attach-file-list"></div>
-    </div>
-    
-    <div class="form-status" id="form-status"></div>
-    <div class="btn-group">
-      <button class="btn-submit" id="btn-submit" onclick="saveNewLog()">＋ 記録を追加</button>
-      <button class="btn-new" onclick="resetFormForNew()">クリア</button>
-    </div>
-  </div>
-
-  <div class="filter-section">
-    <div class="filter-bar">
-      <!-- 自動補完（Autofill）を完全無効化した検索バー -->
-      <input type="text" id="search-query" name="search_logs_query_unique" placeholder="🔍 キーワード検索" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" oninput="renderLogs()">
-      <select id="filter-period-select" onchange="onPeriodFilterChanged()">
-        <option value="all">📅 期間: 全て</option>
-        <option value="this-month">📅 今月</option>
-        <option value="last-month">📅 先月</option>
-        <option value="selected-date">📅 選択日のみ</option>
-        <optgroup label="月別で絞り込み" id="filter-month-optgroup"></optgroup>
-      </select>
-    </div>
-
-    <div class="stats-badges-bar">
-      <span class="stat-badge">📊 今月の記録: <b id="stat-count-month">0</b> 件</span>
-      <span class="stat-badge">📚 累計トータル: <b id="stat-count-total">0</b> 件</span>
-    </div>
-
-    <div class="date-cutoff-info" id="date-cutoff-info">
-      <span id="cutoff-status-text">表示対象: 全記録</span>
-      <label class="toggle-filter-label" id="toggle-filter-wrapper">
-        <input type="checkbox" id="filter-past-only-toggle" onchange="togglePastFilter()">
-        選択日以前のみ (OFF)
-      </label>
-    </div>
-  </div>
-
-  <div id="logs-container"></div>
-
-  <div class="footer-actions">
-    <span id="sync-status-indicator">ローカル保存済み</span>
-    <div>
-      <button class="footer-btn" onclick="exportJSON()">📥 バックアップ保存</button>
-      /
-      <button class="footer-btn" onclick="importJSON()">📤 復元</button>
     </div>
   </div>
 </div>
 
+<!-- 設定モーダル -->
 <div class="modal-overlay hidden" id="settings-modal">
   <div class="modal-card">
     <div class="modal-title">
@@ -538,6 +655,7 @@
   </div>
 </div>
 
+<!-- パスワード解除モーダル -->
 <div class="modal-overlay hidden" id="password-modal">
   <div class="modal-card">
     <div class="modal-title">
@@ -555,6 +673,7 @@
   </div>
 </div>
 
+<!-- プレビューモーダル -->
 <div class="modal-overlay hidden" id="file-preview-modal">
   <div class="preview-modal-card">
     <div class="preview-modal-header">
@@ -588,6 +707,9 @@ const DB_NAME = "DailyWorkLearningLogDB";
 const STORE_NAME = "logs_store";
 const SECRET_PASSWORD = "zzykiSAida0@";
 
+const PLACE_OPTIONS = ["社内", "現場"];
+const TAG_OPTIONS = ["計画業務", "書類作成", "立合い（組立）", "立会い（解体）", "打合せ", "下見", "電話対応", "問い合わせ"];
+
 let logs = [];
 let editingInlineLogId = null;
 const weekDaysJa = ["(日)", "(月)", "(火)", "(水)", "(木)", "(金)", "(土)"];
@@ -604,6 +726,31 @@ let currentPdfPage = 1;
 let totalPdfPages = 1;
 let pdfBaseFitScale = 1.0;
 let pdfUserZoomMultiplier = 1.0;
+
+function toggleOtherInput(selectId, otherInputId) {
+  const sel = document.getElementById(selectId);
+  const other = document.getElementById(otherInputId);
+  if (!sel || !other) return;
+  if (sel.value === "その他") {
+    other.classList.remove("hidden");
+    other.focus();
+  } else {
+    other.classList.add("hidden");
+    other.value = "";
+  }
+}
+
+function toggleInlineOtherInput(selEl) {
+  const other = selEl.nextElementSibling;
+  if (!other) return;
+  if (selEl.value === "その他") {
+    other.classList.remove("hidden");
+    other.focus();
+  } else {
+    other.classList.add("hidden");
+    other.value = "";
+  }
+}
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -714,7 +861,7 @@ function b64toUint8Array(dataURI) {
   const binaryStr = atob(base64Data);
   const len = binaryStr.length;
   const bytes = new Uint8Array(len);
-  for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+  for (let i = 0; i < len; i++) bytes[i] = binaryStr.charCodeAt(i);
   return bytes;
 }
 
@@ -1081,7 +1228,6 @@ window.onload = async function() {
   updateDateDisplay('input-date', 'date-display-text');
   document.querySelectorAll('.rich-editor').forEach(el => setupEditorEnterKey(el));
   
-  // ブラウザの誤補完を強制クリア
   const searchInput = document.getElementById('search-query');
   if (searchInput) searchInput.value = '';
 
@@ -1211,8 +1357,12 @@ function onDateChanged(triggerRender = true) {
 }
 
 function resetFormForNew() {
-  document.getElementById('input-place').value = '';
-  document.getElementById('input-tag').value = '';
+  document.getElementById('input-place-select').value = '社内';
+  document.getElementById('input-place-other').value = '';
+  document.getElementById('input-place-other').classList.add('hidden');
+  document.getElementById('input-tag-select').value = '計画業務';
+  document.getElementById('input-tag-other').value = '';
+  document.getElementById('input-tag-other').classList.add('hidden');
   document.getElementById('input-person').value = '';
   document.getElementById('input-is-locked').checked = false;
   document.getElementById('input-tasks').innerHTML = '';
@@ -1245,8 +1395,15 @@ function cleanEditorHTML(html) {
 
 async function saveNewLog() {
   const date = document.getElementById('input-date').value;
-  const place = document.getElementById('input-place').value.trim();
-  const tag = document.getElementById('input-tag').value.trim() || "業務";
+  
+  const placeSel = document.getElementById('input-place-select').value;
+  const placeOther = document.getElementById('input-place-other').value.trim();
+  const place = (placeSel === "その他") ? placeOther : placeSel;
+
+  const tagSel = document.getElementById('input-tag-select').value;
+  const tagOther = document.getElementById('input-tag-other').value.trim();
+  const tag = (tagSel === "その他") ? (tagOther || "その他") : tagSel;
+
   const person = document.getElementById('input-person').value.trim();
   const isLocked = document.getElementById('input-is-locked').checked;
   const tasks = cleanEditorHTML(document.getElementById('input-tasks').innerHTML);
@@ -1407,8 +1564,15 @@ async function saveInlineEdit(id) {
   if (!form) return;
 
   const date = form.querySelector('.edit-date').value;
-  const place = form.querySelector('.edit-place').value.trim();
-  const tag = form.querySelector('.edit-tag').value.trim() || "業務";
+  
+  const placeSel = form.querySelector('.edit-place-select').value;
+  const placeOther = form.querySelector('.edit-place-other').value.trim();
+  const place = (placeSel === "その他") ? placeOther : placeSel;
+
+  const tagSel = form.querySelector('.edit-tag-select').value;
+  const tagOther = form.querySelector('.edit-tag-other').value.trim();
+  const tag = (tagSel === "その他") ? (tagOther || "その他") : tagSel;
+
   const person = form.querySelector('.edit-person').value.trim();
   const isLocked = form.querySelector('.edit-is-locked').checked;
   const tasks = cleanEditorHTML(form.querySelector('.edit-tasks').innerHTML);
@@ -1549,6 +1713,9 @@ function renderLogs() {
       if (isEditingThis) {
         itemDiv.classList.add('is-editing');
         const inlineQaContainerId = `inline-qa-list-${item.id}`;
+        const isCustomPlace = item.place && !PLACE_OPTIONS.includes(item.place);
+        const isCustomTag = item.tag && !TAG_OPTIONS.includes(item.tag);
+
         itemDiv.innerHTML = `
           <div class="inline-edit-form" id="inline-form-${item.id}">
             <div class="inline-top-bar">
@@ -1559,21 +1726,38 @@ function renderLogs() {
               </div>
             </div>
             <div class="form-row">
-              <div class="date-input-wrap">
-                <span class="date-display-text inline-date-text">${formatDisplayDate(item.date)}</span>
-                <div class="date-calendar-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
+              <div class="field-wrap">
+                <div class="date-input-wrap">
+                  <span class="date-display-text inline-date-text">${formatDisplayDate(item.date)}</span>
+                  <div class="date-calendar-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </div>
+                  <input type="date" class="edit-date date-native-input" value="${item.date}" onchange="updateInlineDateDisplay(${item.id})">
                 </div>
-                <input type="date" class="edit-date date-native-input" value="${item.date}" onchange="updateInlineDateDisplay(${item.id})">
               </div>
-              <input type="text" class="edit-place" placeholder="場所" value="${escapeHtml(item.place || '')}" autocomplete="off">
-              <input type="text" class="edit-tag" placeholder="タグ" value="${escapeHtml(item.tag || '')}" autocomplete="off">
-              <input type="text" class="edit-person" placeholder="話した人" value="${escapeHtml(item.person || '')}" autocomplete="off">
+              <div class="field-wrap">
+                <input type="text" class="edit-person" placeholder="話した人" value="${escapeHtml(item.person || '')}" autocomplete="off">
+              </div>
+              <div class="field-wrap">
+                <select class="edit-place-select" onchange="toggleInlineOtherInput(this)">
+                  <option value="社内" ${item.place === '社内' ? 'selected' : ''}>場所: 社内</option>
+                  <option value="現場" ${item.place === '現場' ? 'selected' : ''}>場所: 現場</option>
+                  <option value="その他" ${isCustomPlace ? 'selected' : ''}>場所: その他（自由記入）</option>
+                </select>
+                <input type="text" class="edit-place-other other-input ${isCustomPlace ? '' : 'hidden'}" placeholder="場所を自由に入力..." value="${isCustomPlace ? escapeHtml(item.place) : ''}" autocomplete="off">
+              </div>
+              <div class="field-wrap">
+                <select class="edit-tag-select" onchange="toggleInlineOtherInput(this)">
+                  ${TAG_OPTIONS.map(t => `<option value="${t}" ${item.tag === t ? 'selected' : ''}>タグ: ${t}</option>`).join('')}
+                  <option value="その他" ${isCustomTag ? 'selected' : ''}>タグ: その他（自由記入）</option>
+                </select>
+                <input type="text" class="edit-tag-other other-input ${isCustomTag ? '' : 'hidden'}" placeholder="タグを自由に入力..." value="${isCustomTag ? escapeHtml(item.tag) : ''}" autocomplete="off">
+              </div>
             </div>
 
             <label class="lock-setting-row" style="margin-bottom:8px;">
