@@ -361,9 +361,11 @@
   .log-detail { color: #e2e8f0; background: #131d2e; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--primary); }
   .log-qa-group { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
   .log-qa-single { background: #131d2e; border-radius: 6px; padding: 8px 10px; border-left: 3px solid var(--question-color); }
-  .qa-q, .qa-q * { color: #fda4af !important; font-weight: bold; }
-  .qa-q { margin-bottom: 4px; }
-  .qa-a { color: #6ee7b7; }
+  .qa-q, .qa-q * { color: #fda4af !important; font-weight: normal; }
+  .qa-q { margin-bottom: 8px; }
+  .qa-a, .qa-a * { color: #6ee7b7 !important; font-weight: normal; }
+  .qa-label-q { color: #fda4af; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
+  .qa-label-a { color: #6ee7b7; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
   .log-memo { color: #e2e8f0; background: #131d2e; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--gray-badge); }
 
   .locked-card-cover { background: #131d2e; border: 1px dashed #f43f5e; border-radius: 6px; padding: 16px 12px; text-align: center; margin-top: 6px; }
@@ -1974,8 +1976,8 @@ function renderLogs() {
                   else if (qa.file || qa.pdf) qFiles = [qa.file || qa.pdf];
                   return `
                     <div class="log-qa-single">
-                      ${qa.q ? `<div class="qa-q">Q${i+1}.${cleanAndFormatLegacyText(qa.q)}</div>` : ''}
-                      ${qa.a ? `<div class="qa-a">A. ${cleanAndFormatLegacyText(qa.a)}</div>` : ''}
+                      ${qa.q ? `<div class="qa-label-q">Q${i+1}.</div><div class="qa-q">${cleanAndFormatLegacyText(qa.q)}</div>` : ''}
+                      ${qa.a ? `<div class="qa-label-a">A.</div><div class="qa-a">${cleanAndFormatLegacyText(qa.a)}</div>` : ''}
                       ${qFiles.length > 0 ? `
                         <div class="log-file-badges-wrap">
                           ${qFiles.map((qf, qfIdx) => `
