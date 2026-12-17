@@ -313,7 +313,15 @@
   }
   .qa-item-card .rich-editor { margin-bottom: 4px; min-height: 42px; border-top: 1px solid var(--card-border); border-radius: 6px; }
   .sub-label { font-size: 11px; font-weight: bold; }
-  .btn-qa-del { position: absolute; top: 4px; right: 4px; background: transparent; border: none; color: #64748b; cursor: pointer; font-size: 14px; padding: 2px 6px; }
+  .qa-form-actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .btn-qa-del { background: transparent; border: none; color: #64748b; cursor: pointer; font-size: 14px; padding: 2px 6px; }
   .btn-qa-del:hover { color: var(--danger); }
   .btn-add-qa { background: #334155; color: #f8fafc; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-top: 6px; align-self: flex-start; font-family: inherit; }
 
@@ -361,11 +369,13 @@
   .log-detail { color: #e2e8f0; background: #131d2e; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--primary); }
   .log-qa-group { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
   .log-qa-single { background: #131d2e; border-radius: 6px; padding: 8px 10px; border-left: 3px solid var(--question-color); }
+  .qa-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+  .qa-actions { display: flex; gap: 3px; }
+  .qa-label-q { color: #fda4af; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
+  .qa-label-a { color: #6ee7b7; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
   .qa-q, .qa-q * { color: #fda4af !important; font-weight: normal; }
   .qa-q { margin-bottom: 8px; }
   .qa-a, .qa-a * { color: #6ee7b7 !important; font-weight: normal; }
-  .qa-label-q { color: #fda4af; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
-  .qa-label-a { color: #6ee7b7; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
   .log-memo { color: #e2e8f0; background: #131d2e; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--gray-badge); }
 
   .locked-card-cover { background: #131d2e; border: 1px dashed #f43f5e; border-radius: 6px; padding: 16px 12px; text-align: center; margin-top: 6px; }
@@ -1308,6 +1318,16 @@ function onQuestionSelectChanged() {
   }
 }
 
+function moveQaCardInForm(btn, direction) {
+  const card = btn.closest('.qa-item-card');
+  const container = card.parentNode;
+  if (direction === -1 && card.previousElementSibling) {
+    container.insertBefore(card, card.previousElementSibling);
+  } else if (direction === 1 && card.nextElementSibling) {
+    container.insertBefore(card.nextElementSibling, card);
+  }
+}
+
 function addQaInputRow(qVal = "", aVal = "", files = []) {
   const container = document.getElementById('qa-list-container');
   const itemDiv = document.createElement('div');
@@ -1316,7 +1336,11 @@ function addQaInputRow(qVal = "", aVal = "", files = []) {
     itemDiv.dataset.filesData = JSON.stringify(files);
   }
   itemDiv.innerHTML = `
-    <button type="button" class="btn-qa-del" onclick="removeQaInputRow(this)">✕</button>
+    <div class="qa-form-actions">
+      <button type="button" class="btn-move" onclick="moveQaCardInForm(this, -1)" title="上へ">▲</button>
+      <button type="button" class="btn-move" onclick="moveQaCardInForm(this, 1)" title="下へ">▼</button>
+      <button type="button" class="btn-qa-del" onclick="removeQaInputRow(this)" title="削除">✕</button>
+    </div>
     <span class="sub-label" style="color: #fda4af;">Q. 疑問</span>
     <div class="rich-editor qa-input-q" contenteditable="true">${qVal}</div>
     <span class="sub-label" style="color: #6ee7b7;">A. 回答</span>
@@ -1515,6 +1539,20 @@ function moveLogOrder(id, date, direction) {
   saveLogs(true);
 }
 
+function moveQaOrder(logId, qaIndex, direction) {
+  const item = logs.find(it => it.id === logId);
+  if (!item || !Array.isArray(item.qaList)) return;
+
+  const targetIndex = qaIndex + direction;
+  if (targetIndex < 0 || targetIndex >= item.qaList.length) return;
+
+  const temp = item.qaList[qaIndex];
+  item.qaList[qaIndex] = item.qaList[targetIndex];
+  item.qaList[targetIndex] = temp;
+
+  saveLogs(true);
+}
+
 function startInlineEdit(id) {
   const item = logs.find(it => it.id === id);
   if (item && item.isLocked && !unlockedLogIds.has(id)) {
@@ -1560,7 +1598,11 @@ function addInlineQaRow(containerId) {
   const itemDiv = document.createElement('div');
   itemDiv.className = 'qa-item-card';
   itemDiv.innerHTML = `
-    <button type="button" class="btn-qa-del" onclick="this.closest('.qa-item-card').remove()">✕</button>
+    <div class="qa-form-actions">
+      <button type="button" class="btn-move" onclick="moveQaCardInForm(this, -1)" title="上へ">▲</button>
+      <button type="button" class="btn-move" onclick="moveQaCardInForm(this, 1)" title="下へ">▼</button>
+      <button type="button" class="btn-qa-del" onclick="this.closest('.qa-item-card').remove()" title="削除">✕</button>
+    </div>
     <span class="sub-label" style="color: #fda4af;">Q. 疑問</span>
     <div class="rich-editor inline-qa-q" contenteditable="true"></div>
     <span class="sub-label" style="color: #6ee7b7;">A. 回答</span>
@@ -1859,7 +1901,11 @@ function renderLogs() {
                   else if (qa.file || qa.pdf) qFiles = [qa.file || qa.pdf];
                   return `
                     <div class="qa-item-card" data-files-data='${escapeHtml(JSON.stringify(qFiles))}'>
-                      <button type="button" class="btn-qa-del" onclick="this.closest('.qa-item-card').remove()">✕</button>
+                      <div class="qa-form-actions">
+                        <button type="button" class="btn-move" onclick="moveQaCardInForm(this, -1)" title="上へ">▲</button>
+                        <button type="button" class="btn-move" onclick="moveQaCardInForm(this, 1)" title="下へ">▼</button>
+                        <button type="button" class="btn-qa-del" onclick="this.closest('.qa-item-card').remove()" title="削除">✕</button>
+                      </div>
                       <span class="sub-label" style="color: #fda4af;">Q. 疑問</span>
                       <div class="rich-editor inline-qa-q" contenteditable="true">${cleanAndFormatLegacyText(qa.q)}</div>
                       <span class="sub-label" style="color: #6ee7b7;">A. 回答</span>
@@ -1976,7 +2022,16 @@ function renderLogs() {
                   else if (qa.file || qa.pdf) qFiles = [qa.file || qa.pdf];
                   return `
                     <div class="log-qa-single">
-                      ${qa.q ? `<div class="qa-label-q">Q${i+1}.</div><div class="qa-q">${cleanAndFormatLegacyText(qa.q)}</div>` : ''}
+                      <div class="qa-header-row">
+                        ${qa.q ? `<div class="qa-label-q" style="margin-bottom:0;">Q${i+1}.</div>` : `<div></div>`}
+                        ${qaList.length > 1 ? `
+                          <div class="qa-actions">
+                            <button type="button" class="btn-move" ${i === 0 ? 'disabled' : ''} onclick="moveQaOrder(${item.id}, ${i}, -1)" title="上へ">▲</button>
+                            <button type="button" class="btn-move" ${i === qaList.length - 1 ? 'disabled' : ''} onclick="moveQaOrder(${item.id}, ${i}, 1)" title="下へ">▼</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                      ${qa.q ? `<div class="qa-q">${cleanAndFormatLegacyText(qa.q)}</div>` : ''}
                       ${qa.a ? `<div class="qa-label-a">A.</div><div class="qa-a">${cleanAndFormatLegacyText(qa.a)}</div>` : ''}
                       ${qFiles.length > 0 ? `
                         <div class="log-file-badges-wrap">
